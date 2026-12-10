@@ -15,5 +15,5 @@
       "database_id": "REPLACE_WITH_D1_DATABASE_ID"
     }
   ],
-  "vars": { "AI_DAILY_LIMIT": "30" }
+  "vars": { "AI_DAILY_LIMIT": "30", "OPENROUTER_MODEL": "openrouter/free" }
 }

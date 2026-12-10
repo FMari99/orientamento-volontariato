@@ -4,7 +4,7 @@ Prototipo per esplorare attività e associazioni a partire da disponibilità, in
 
 ## Demo online
 
-[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato è disponibile. L’area CSV online richiede la configurazione dell’accesso.
+[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato e i suggerimenti AI sui profili di prova sono disponibili. L’area CSV online richiede la configurazione dell’accesso.
 
 ## Avvio locale
 
@@ -23,7 +23,7 @@ Aprire [orientamento](http://127.0.0.1:4173), [gestionale](http://127.0.0.1:4173
 3. In «Area CSV», aprire «Prova l’orientamento». Partire da zero o caricare un profilo e modificarne anche il racconto. Usare dati fittizi o privi di elementi identificativi. Le risposte non vengono salvate.
 4. Tornare al gestionale, aggiornare un'associazione, un'attività o un referente. Aprire il portale e controllare la modifica. Il pulsante «Chiedi informazioni» apre il canale pubblico disponibile.
 
-Il questionario funziona senza configurare OpenRouter. Per provare l'interpretazione, impostare `OPENROUTER_API_KEY` e `OPENROUTER_MODEL` nell'ambiente locale. Il modello deve avere suffisso `:free` ed essere disponibile con il filtro di conservazione dati richiesto. Nel portale pubblico il modello riceve solo il testo dei profili di prova. Il testo modificabile è disponibile nella prova CSV.
+Il questionario funziona senza configurare OpenRouter. Per provare l'interpretazione, impostare `OPENROUTER_API_KEY` e `OPENROUTER_MODEL` nell'ambiente locale. Usare il router `openrouter/free` o un modello con suffisso `:free` compatibile con le impostazioni di conservazione dei dati e risposta JSON. Nel portale pubblico il modello riceve solo il testo dei profili di prova. Il testo modificabile è disponibile nella prova CSV.
 
 ## Verifiche
 
@@ -47,7 +47,7 @@ npx wrangler deploy --config wrangler.local.jsonc
 
 Dopo il primo deploy, configurare un'applicazione Cloudflare Access per l'URL del gestionale e tutti i suoi percorsi, comprese le API. Abilitare il codice monouso per gli indirizzi CSV autorizzati. Impostare nel Worker `ACCESS_TEAM` (origine HTTPS di Cloudflare Access) e `ACCESS_AUD` (audience dell'applicazione Access). Prima di configurare questi valori l'area risponde con accesso negato. Confermare che una sessione anonima veda il portale e non possa leggere o scrivere tramite `/csv/api/`.
 
-Configurare `OPENROUTER_API_KEY` come segreto Worker e impostare `OPENROUTER_MODEL` nel Worker. Ricontrollare il limite giornaliero `AI_DAILY_LIMIT`, inizialmente 30 chiamate totali per questa demo. In caso di timeout o quota esaurita resta disponibile il percorso guidato.
+Configurare `OPENROUTER_API_KEY` come segreto Worker. La configurazione usa `openrouter/free`, modificabile con `OPENROUTER_MODEL`. Ricontrollare il limite giornaliero `AI_DAILY_LIMIT`, inizialmente 30 chiamate totali per questa demo. In caso di timeout o quota esaurita resta disponibile il percorso guidato.
 
 ## Coordinamento
 

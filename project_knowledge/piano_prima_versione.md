@@ -2,7 +2,7 @@
 
 Ultimo aggiornamento: 10 dicembre 2026.
 
-**Ripartire da F5.** Il [portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/) è online. Chiudere l’accesso al gestionale e la verifica OpenRouter sul sito pubblicato.
+**Ripartire da F5.** Il [portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/) è online. L’AI è stata verificata con un profilo fittizio. Resta la scelta dell’accesso al gestionale online.
 
 | Fase | Stato | Condizione di uscita ed evidenza |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Ultimo aggiornamento: 10 dicembre 2026.
 | F2 — Catalogo pilota | Importato e verificato su D1 remoto | Campione con copertura di ambiti, comuni e tipi di impegno. Almeno una scheda per ente, ruoli e luoghi verificati o dati demo dichiarati, canale di contatto, posti senza numeri inventati sulle opportunità reali. |
 | F3 — Percorso di orientamento | Implementato e verificato in locale | Questionario e risultati collegati al catalogo, esperienze complete per profili sintetici diversi. Abbinamento e integrazione LLM verificati in locale secondo la specifica. |
 | F4 — Gestionale CSV | Implementato e verificato in locale | Accesso amministrativo, inserimento e modifica di un'attività collegata a un'associazione, aggiornamento visibile sul portale e scritture anonime bloccate. |
-| F5 — Repo pubblica e demo online | Portale online, accesso CSV e AI da verificare | Repository GitHub pubblico con README per avvio e demo, URL pubblicato, test sul sito da telefono e desktop, checklist demo eseguita con profili sintetici. |
+| F5 — Repo pubblica e demo online | Portale e AI online, accesso CSV da definire | Repository GitHub pubblico con README per avvio e demo, URL pubblicato, test sul sito da telefono e desktop, checklist demo eseguita con profili sintetici. |
 | F6 — Presentazione e riscontro | Da avviare | Consegna a Fabio di link e scaletta breve. Eventuale prova con il CSV e feedback registrati quando avvenuti. |
 
 ## F1 — Ordine del confronto
@@ -38,4 +38,4 @@ Scaletta indicativa per il CSV: mostrare un profilo compatibile, un profilo con 
 - Le migrazioni locali importano 20 associazioni, 20 attività documentate e un esempio demo. Aperture e posti restano da confermare dove le fonti non li riportano.
 - Verificati in Chrome desktop e mobile il caricamento di un profilo, la modifica dei campi, il ricalcolo dei risultati, la prova CSV con testo modificabile e il percorso guidato senza chiave. Provata la creazione di associazione e attività dal gestionale.
 - Le prove automatiche verificano anche archiviazione, referente pubblico, blocco delle richieste anonime e contratto AI con provider simulato.
-- Repository pubblico [FMari99/orientamento-volontariato](https://github.com/FMari99/orientamento-volontariato), branch main. Build Wrangler in modalità dry-run e tre migrazioni su D1 locale riuscite. Sul runtime Cloudflare locale il catalogo risponde con 20 enti e 21 schede, e l’area CSV nega le richieste anonime. Tre migrazioni applicate a D1 remoto. Verificati il questionario pubblico con un profilo di prova, il catalogo con 20 enti e 21 schede e il rifiuto delle letture e delle scritture anonime nell’area CSV. L’attivazione di Zero Trust Free chiede un metodo di pagamento e il consenso ad addebiti per eventuali eccedenze. L’area CSV resta chiusa in attesa della scelta di accesso. La prova del modello reale è da completare.
+- Repository pubblico [FMari99/orientamento-volontariato](https://github.com/FMari99/orientamento-volontariato), branch main. Build Wrangler in modalità dry-run e tre migrazioni su D1 locale riuscite. Sul runtime Cloudflare locale il catalogo risponde con 20 enti e 21 schede, e l’area CSV nega le richieste anonime. Tre migrazioni applicate a D1 remoto. Verificati il questionario pubblico con un profilo di prova, il catalogo con 20 enti e 21 schede e il rifiuto delle letture e delle scritture anonime nell’area CSV. L’attivazione di Zero Trust Free chiede un metodo di pagamento e il consenso ad addebiti per eventuali eccedenze. L’area CSV resta chiusa in attesa della scelta di accesso. OpenRouter ha restituito Socialità e Ascolto con HTTP 200 sul profilo «Tempo per ascoltare» dopo l’adozione del router gratuito, della modalità JSON e di uno sforzo di ragionamento basso. La chiave è salvata come segreto Cloudflare.

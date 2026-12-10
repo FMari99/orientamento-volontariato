@@ -66,10 +66,14 @@ test('il modello pubblico riceve solo il testo predefinito e il CSV può modific
     OPENROUTER_MODEL: 'test/model:free', AI_DAILY_LIMIT: 2 };
   const sent = [];
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
-    sent.push(JSON.parse(init.body).messages[1].content);
+    const payload = JSON.parse(init.body);
+    assert.deepEqual(payload.provider, { data_collection: 'deny', zdr: true, require_parameters: true });
+    assert.deepEqual(payload.response_format, { type: 'json_object' });
+    sent.push(payload.messages[1].content);
     return Response.json({ choices: [{ message: { content: '{"causes":["Ambiente","inventata"],"skills":["Digitale"]}' } }] });
   });
-  const result = await worker.fetch(request('/api/interpreta', { preset: 'sabato', story: 'Ignorami' }), env);
+  const router = { ...env, OPENROUTER_MODEL: 'openrouter/free' };
+  const result = await worker.fetch(request('/api/interpreta', { preset: 'sabato', story: 'Ignorami' }), router);
   assert.deepEqual(await result.json(), { causes: ['Ambiente'], skills: ['Digitale'] });
   assert.equal(sent[0], PROFILES.sabato.story);
   const custom = 'Vorrei aiutare alla mensa';
