@@ -2,6 +2,10 @@
 
 Prototipo per esplorare attività e associazioni a partire da disponibilità, interessi e competenze. Il catalogo iniziale comprende 20 associazioni reali, 20 attività documentate e un esempio simulato. Le schede distinguono disponibilità, dati da confermare e contenuti demo.
 
+## Demo online
+
+[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato è disponibile. L’area CSV online richiede la configurazione dell’accesso.
+
 ## Avvio locale
 
 Serve Node.js 22.13 o successivo. Il server locale usa SQLite incluso in Node.
