@@ -11,7 +11,7 @@ Ultimo aggiornamento: 10 dicembre 2026.
 | F2 — Catalogo pilota | Importato e verificato in locale | Campione con copertura di ambiti, comuni e tipi di impegno. Almeno una scheda per ente, ruoli e luoghi verificati o dati demo dichiarati, canale di contatto, posti senza numeri inventati sulle opportunità reali. |
 | F3 — Percorso di orientamento | Implementato e verificato in locale | Questionario e risultati collegati al catalogo, esperienze complete per profili sintetici diversi. Abbinamento e integrazione LLM verificati in locale secondo la specifica. |
 | F4 — Gestionale CSV | Implementato e verificato in locale | Accesso amministrativo, inserimento e modifica di un'attività collegata a un'associazione, aggiornamento visibile sul portale e scritture anonime bloccate. |
-| F5 — Repo pubblica e demo online | In corso | Repository GitHub pubblico con README per avvio e demo, URL pubblicato, test sul sito da telefono e desktop, checklist demo eseguita con profili sintetici. |
+| F5 — Repo pubblica e demo online | Repo pubblicata, deploy in attesa di accesso Cloudflare | Repository GitHub pubblico con README per avvio e demo, URL pubblicato, test sul sito da telefono e desktop, checklist demo eseguita con profili sintetici. |
 | F6 — Presentazione e riscontro | Da avviare | Consegna a Fabio di link e scaletta breve. Eventuale prova con il CSV e feedback registrati quando avvenuti. |
 
 ## F1 — Ordine del confronto
@@ -38,4 +38,4 @@ Scaletta indicativa per il CSV: mostrare un profilo compatibile, un profilo con 
 - Le migrazioni locali importano 20 associazioni, 20 attività documentate e un esempio demo. Aperture e posti restano da confermare dove le fonti non li riportano.
 - Verificati in Chrome desktop e mobile il caricamento di un profilo, la modifica dei campi, il ricalcolo dei risultati, la prova CSV con testo modificabile e il percorso guidato senza chiave. Provata la creazione di associazione e attività dal gestionale.
 - Le prove automatiche verificano anche archiviazione, referente pubblico, blocco delle richieste anonime e contratto AI con provider simulato.
-- Build Wrangler in modalità dry-run riuscita. Il deploy in un account stabile, la prova di Cloudflare Access e la risposta di un modello OpenRouter reale richiedono le credenziali dei rispettivi servizi.
+- Repository pubblico [FMari99/orientamento-volontariato](https://github.com/FMari99/orientamento-volontariato), branch main. Build Wrangler in modalità dry-run e tre migrazioni su D1 locale riuscite. Il deploy in un account stabile, la prova di Cloudflare Access e la risposta di un modello OpenRouter reale richiedono le credenziali dei rispettivi servizi.
