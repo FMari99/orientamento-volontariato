@@ -1,0 +1,19 @@
+{
+  "name": "orientamento-volontariato",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "preview_urls": false,
+  "assets": {
+    "directory": "./public",
+    "run_worker_first": ["/api/*", "/csv", "/csv/*"],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "orientamento-volontariato",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "vars": { "AI_DAILY_LIMIT": "30" }
+}

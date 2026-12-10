@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { match } from '../public/matching.mjs';
+import { PROFILES } from '../public/profiles.mjs';
+import { localDatabase } from '../scripts/local-database.mjs';
+import worker from '../worker.mjs';
+
+const origin = 'http://127.0.0.1:4173';
+function request(path, data) {
+  return new Request(origin + path, data === undefined ? undefined : {
+    method: 'POST', headers: { Origin: origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+}
+
+test('catalogo reale, profilo precompilato e variazioni degli orari', async () => {
+  const env = { DB: await localDatabase() };
+  const response = await worker.fetch(request('/api/catalogo'), env);
+  const catalog = await response.json();
+  assert.equal(catalog.associations.length, 20);
+  assert.equal(catalog.activities.length, 21);
+  assert.equal(catalog.referents, undefined);
+  const profile = structuredClone(PROFILES.sabato);
+  const fit = match(catalog, profile);
+  const demo = fit.activities.find(activity => activity.status === 'demo');
+  assert.equal(demo.roles.length, 2);
+  assert.equal(demo.roles[0].times[0], 'Sabato 10:00–12:00');
+  assert.equal(fit.associations.find(item => item.id === 'paraplegici').count, 0);
+  assert.equal(match(catalog, { ...profile, hours: 1 }).activities.some(item => item.status === 'demo'), false);
+  assert.equal(match(catalog, { ...profile, slots: [{ day: 5, start: '11:00', end: '13:00' }] })
+    .activities.some(item => item.status === 'demo'), false);
+  assert.deepEqual(match(catalog, { ...profile, availability: 'none' }).activities, []);
+  assert.ok(match(catalog, { ...profile, availability: 'none' }).associations.length);
+});
+
+test('salvataggio e archivio compaiono nel portale e richiedono accesso', async () => {
+  const env = { DB: await localDatabase() };
+  const draft = { name: 'Associazione di prova', description: 'Descrizione di prova', city: 'Modena',
+    contact: 'https://example.com/', causes: ['Cultura'] };
+  assert.equal((await worker.fetch(request('/csv/api/associations', draft), env)).status, 403);
+  const admin = { ...env, LOCAL_AUTH: true };
+  const saved = await worker.fetch(request('/csv/api/associations', draft), admin);
+  assert.equal(saved.status, 200);
+  const { id } = await saved.json();
+  const updated = await worker.fetch(request('/csv/api/associations/' + id, { ...draft, name: 'Nome aggiornato' }), admin);
+  assert.equal(updated.status, 200);
+  let catalog = await (await worker.fetch(request('/api/catalogo'), env)).json();
+  assert.equal(catalog.associations.find(item => item.id === id).name, 'Nome aggiornato');
+  assert.equal((await worker.fetch(request('/csv/api/associations/' + id, { archive: true }), admin)).status, 200);
+  catalog = await (await worker.fetch(request('/api/catalogo'), env)).json();
+  assert.equal(catalog.associations.some(item => item.id === id), false);
+});
+
+test('un referente archiviato lascia disponibile il canale pubblico della scheda', async () => {
+  const env = { DB: await localDatabase(), LOCAL_AUTH: true };
+  const before = await (await worker.fetch(request('/api/catalogo'), env)).json();
+  assert.equal(before.activities.find(item => item.id === 'att-3').contactName, 'Virginia Di Vincenzo');
+  assert.equal((await worker.fetch(request('/csv/api/referents/mensa-porta-aperta', { archive: true }), env)).status, 200);
+  const after = await (await worker.fetch(request('/api/catalogo'), env)).json();
+  assert.match(after.activities.find(item => item.id === 'att-3').contact, /^https:\/\//);
+  assert.equal(after.activities.find(item => item.id === 'att-3').contactName, undefined);
+});
+
+test('il modello pubblico riceve solo il testo predefinito e il CSV può modificarlo', async t => {
+  const env = { DB: await localDatabase(), LOCAL_AUTH: true, OPENROUTER_API_KEY: 'test',
+    OPENROUTER_MODEL: 'test/model:free', AI_DAILY_LIMIT: 2 };
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    sent.push(JSON.parse(init.body).messages[1].content);
+    return Response.json({ choices: [{ message: { content: '{"causes":["Ambiente","inventata"],"skills":["Digitale"]}' } }] });
+  });
+  const result = await worker.fetch(request('/api/interpreta', { preset: 'sabato', story: 'Ignorami' }), env);
+  assert.deepEqual(await result.json(), { causes: ['Ambiente'], skills: ['Digitale'] });
+  assert.equal(sent[0], PROFILES.sabato.story);
+  const custom = 'Vorrei aiutare alla mensa';
+  assert.equal((await worker.fetch(request('/csv/api/interpreta', { story: custom }), env)).status, 200);
+  assert.equal(sent[1], custom);
+  assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'sabato' }), env)).status, 429);
+  assert.equal((await worker.fetch(request('/api/interpreta', { story: custom }), env)).status, 400);
+});
+
+test('mancanza della chiave lascia disponibile il questionario guidato', async () => {
+  const env = { DB: await localDatabase() };
+  assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'sabato' }), env)).status, 503);
+  assert.equal((await worker.fetch(request('/api/catalogo'), env)).status, 200);
+});

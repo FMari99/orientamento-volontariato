@@ -1,0 +1,11 @@
+{
+  "name": "orientamento-volontariato",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "node scripts/local.mjs",
+    "test": "node --test"
+  }
+}
