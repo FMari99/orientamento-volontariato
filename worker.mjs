@@ -1,5 +1,6 @@
 import { PROFILES } from './public/profiles.mjs';
 import { pickTags, TAGS, validSlot } from './public/matching.mjs';
+import { csvLogin, csvLoginPage, csvLogout, hasCsvSession } from './csv-session.mjs';
 
 const CSV_CONTACT = 'https://www.csvterrestensi.it/fai-volontariato-a-modena-e-provincia/';
 const TABLES = { associations: 'associations', activities: 'activities', referents: 'referents' };
@@ -114,7 +115,7 @@ async function catalog(env, admin = false) {
       contactName: person.firstName + ' ' + person.lastName };
   }
   return { associations: associations.results.map(attach), activities: activities.results.map(attach),
-    ...(admin ? { referents: directory } : {}), csvContact: CSV_CONTACT };
+    ...(admin ? { referents: directory, passwordAccess: Boolean(env.CSV_ADMIN_PASSWORD) } : {}), csvContact: CSV_CONTACT };
 }
 
 function decode(segment) {
@@ -123,6 +124,7 @@ function decode(segment) {
 
 async function canManage(request, env) {
   if (env.LOCAL_AUTH === true) return true;
+  if (env.CSV_ADMIN_PASSWORD) return hasCsvSession(request, env.CSV_ADMIN_PASSWORD);
   const token = request.headers.get('Cf-Access-Jwt-Assertion');
   if (!token || !env.ACCESS_TEAM || !env.ACCESS_AUD) return false;
   try {
@@ -242,12 +244,27 @@ export default {
     const path = url.pathname;
     const isAdmin = path === '/csv' || path.startsWith('/csv/');
     const isApi = path.startsWith('/api/') || path.startsWith('/csv/api/');
-    if (isAdmin && !await canManage(request, env)) return reply({ error: 'Accesso CSV richiesto.' }, 403);
-    if (!isApi) return env.ASSETS.fetch(request);
-    if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) {
+    if ((isApi || isAdmin) && !['GET', 'HEAD'].includes(request.method) && request.headers.get('origin') !== url.origin) {
       return reply({ error: 'Origine della richiesta non valida.' }, 403);
     }
     try {
+      if (request.method === 'POST' && env.CSV_ADMIN_PASSWORD && path === '/csv/login') {
+        return await csvLogin(request, env.CSV_ADMIN_PASSWORD, url.searchParams.get('next') === 'prova' ? '/csv/prova' : '/csv');
+      }
+      if (request.method === 'POST' && env.CSV_ADMIN_PASSWORD && path === '/csv/logout') return csvLogout();
+      if (isAdmin && !await canManage(request, env)) {
+        if (env.CSV_ADMIN_PASSWORD && request.method === 'GET' && !isApi) {
+          return csvLoginPage(path.startsWith('/csv/prova') ? '/csv/prova' : '/csv');
+        }
+        return reply({ error: 'Accesso CSV richiesto.' }, 403);
+      }
+      if (isAdmin && !isApi && ['GET', 'HEAD'].includes(request.method)) {
+        const asset = await env.ASSETS.fetch(new Request(new URL('/', url), { method: request.method }));
+        const headers = new Headers(asset.headers);
+        headers.set('Cache-Control', 'private, no-store');
+        return new Response(asset.body, { status: asset.status, headers });
+      }
+      if (!isApi) return env.ASSETS.fetch(request);
       if (request.method === 'GET' && path === '/api/catalogo') return reply(await catalog(env));
       if (request.method === 'GET' && path === '/csv/api/catalogo') return reply(await catalog(env, true));
       if (request.method === 'POST' && ['/api/interpreta', '/csv/api/interpreta'].includes(path)) return await interpret(request, env, isAdmin);

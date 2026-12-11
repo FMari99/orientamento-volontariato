@@ -4,7 +4,7 @@ Prototipo per esplorare attività e associazioni a partire da disponibilità, in
 
 ## Demo online
 
-[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato e i suggerimenti AI sui profili di prova sono disponibili. L’area CSV online richiede la configurazione dell’accesso.
+[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato e i suggerimenti AI sui profili di prova sono disponibili. Per il testo libero usa la [prova CSV](https://orientamento-volontariato.orientamento-volontariato.workers.dev/csv/prova) con la password dedicata della demo.
 
 ## Avvio locale
 
@@ -45,7 +45,9 @@ npx wrangler d1 migrations apply orientamento-volontariato --remote --config wra
 npx wrangler deploy --config wrangler.local.jsonc
 ```
 
-Dopo il primo deploy, configurare un'applicazione Cloudflare Access per l'URL del gestionale e tutti i suoi percorsi, comprese le API. Abilitare il codice monouso per gli indirizzi CSV autorizzati. Impostare nel Worker `ACCESS_TEAM` (origine HTTPS di Cloudflare Access) e `ACCESS_AUD` (audience dell'applicazione Access). Prima di configurare questi valori l'area risponde con accesso negato. Confermare che una sessione anonima veda il portale e non possa leggere o scrivere tramite `/csv/api/`.
+Per la demo, generare una password casuale di almeno 24 caratteri e inserirla come segreto Worker `CSV_ADMIN_PASSWORD`. Il login in `/csv` crea una sessione firmata valida otto ore. Cambiando il segreto si interrompono tutte le sessioni precedenti. Conservare la password fuori dal repository e distribuirla solo a chi deve provare il gestionale.
+
+Per un’installazione con Cloudflare Access, omettere il segreto della password e proteggere `/csv` e `/csv/*`, comprese le API. Configurare il Worker con `ACCESS_TEAM` (origine HTTPS Cloudflare Access) e `ACCESS_AUD` (audience dell’applicazione). Senza una delle due modalità l’area CSV rifiuta l’accesso. In entrambi i casi verificare che una sessione anonima possa leggere il portale e sia bloccata su `/csv/api/`.
 
 Configurare `OPENROUTER_API_KEY` come segreto Worker. La configurazione usa `openrouter/free`, modificabile con `OPENROUTER_MODEL`. Ricontrollare il limite giornaliero `AI_DAILY_LIMIT`, inizialmente 30 chiamate totali per questa demo. In caso di timeout o quota esaurita resta disponibile il percorso guidato.
 

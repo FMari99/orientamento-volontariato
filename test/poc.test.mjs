@@ -88,3 +88,43 @@ test('mancanza della chiave lascia disponibile il questionario guidato', async (
   assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'sabato' }), env)).status, 503);
   assert.equal((await worker.fetch(request('/api/catalogo'), env)).status, 200);
 });
+
+test('la password CSV emette una sessione, protegge il testo libero e vincola l’origine', async () => {
+  const csvOrigin = 'https://demo.example';
+  const env = {
+    DB: await localDatabase(), CSV_ADMIN_PASSWORD: 'password-locale-di-prova',
+    ASSETS: { fetch: request => {
+      assert.equal(request.headers.get('Cookie'), null);
+      return new Response(new URL(request.url).pathname);
+    } },
+  };
+  function send(path, options) {
+    return worker.fetch(new Request(csvOrigin + path, options), env);
+  }
+  function login(password, requestOrigin = csvOrigin) {
+    return send('/csv/login?next=prova', { method: 'POST', headers: { Origin: requestOrigin },
+      body: new URLSearchParams({ password }) });
+  }
+  const screen = await send('/csv/prova');
+  assert.equal(screen.status, 200);
+  assert.match(await screen.text(), /Password della demo/);
+  assert.equal((await send('/csv/api/catalogo')).status, 403);
+  assert.equal((await login('errata')).status, 401);
+  assert.equal((await login(env.CSV_ADMIN_PASSWORD, 'https://elsewhere.example')).status, 403);
+
+  const signedIn = await login(env.CSV_ADMIN_PASSWORD);
+  assert.equal(signedIn.status, 303);
+  assert.equal(signedIn.headers.get('Location'), '/csv/prova');
+  const cookie = signedIn.headers.get('Set-Cookie');
+  assert.match(cookie, /Path=\/csv; Secure; HttpOnly; SameSite=Strict/);
+  const credentials = { Cookie: cookie.split(';')[0] };
+  const page = await send('/csv/prova', { headers: credentials });
+  assert.equal(page.headers.get('Cache-Control'), 'private, no-store');
+  assert.equal(await page.text(), '/');
+  assert.equal((await send('/csv/api/catalogo', { headers: credentials })).status, 200);
+  assert.equal((await send('/csv/api/catalogo', { headers: { Cookie: credentials.Cookie + 'a' } })).status, 403);
+
+  const logout = await send('/csv/logout', { method: 'POST', headers: { ...credentials, Origin: csvOrigin } });
+  assert.equal(logout.status, 303);
+  assert.match(logout.headers.get('Set-Cookie'), /Max-Age=0/);
+});

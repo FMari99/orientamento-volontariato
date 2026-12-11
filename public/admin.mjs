@@ -76,7 +76,9 @@ export async function adminApp(root, ui) {
     const items = [...catalog[section]].sort((left, right) =>
       Number(left.archived) - Number(right.archived) || nameOf(left).localeCompare(nameOf(right), 'it'));
     root.innerHTML = hero('Area CSV', 'Aggiorna il catalogo o prova l’orientamento con un profilo di test.')
-      + '<div class="actions"><a href="/csv/prova" class="button secondary">Prova l’orientamento</a></div>'
+      + '<div class="actions"><a href="/csv/prova" class="button secondary">Prova l’orientamento</a>'
+      + (catalog.passwordAccess ? '<form method="post" action="/csv/logout"><button class="link">Esci</button></form>' : '')
+      + '</div>'
       + '<p class="notice" role="status">' + esc(message) + '</p>'
       + '<div class="layout"><section class="panel stack"><div class="actions">'
       + Object.entries(SECTIONS).map(([key, item]) => '<button class="secondary" type="button" data-section="' + key
