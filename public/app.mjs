@@ -66,7 +66,7 @@ function renderResults(result, catalog, top = []) {
     + (item.status === 'demo' ? '<span class="badge demo">Esempio demo</span>'
       : '<span class="badge">' + (item.confirmed ? 'Compatibile' : 'Da concordare') + '</span>')
     + '<h3>' + esc(item.title) + '</h3><p class="muted">' + esc(item.association.name) + ' · ' + esc(item.location) + '</p>'
-    + (reason ? '<p class="reason">' + esc(reason) + '</p>' : '')
+    + (reason ? '<div class="reason"><strong>Perché te la consigliamo</strong><p>' + esc(reason) + '</p></div>' : '')
     + '<p>' + esc(item.description) + '</p>'
     + (item.causes.length ? '<p>Interessi in comune: ' + esc(item.causes.join(', ')) + '</p>' : '')
     + '<ul>' + item.roles.map(role => '<li><strong>' + esc(role.name) + '</strong> — ' + esc(role.description)
@@ -93,10 +93,10 @@ function renderResults(result, catalog, top = []) {
     + contactLink(item.contact, csvContact, item.contactName || item.name) + '</div></article>';
   });
   return '<section><h2 id="risultati-titolo" tabindex="-1">Attività per te</h2>'
-    + (recommended.length ? '<div class="result-grid">' + recommended
+    + (recommended.length ? '<div class="activity-list">' + recommended
       .map((item, index) => activityCard(items.get(item.id), item.reason, index + 1)).join('') + '</div>' : '')
     + (recommended.length && activities.length ? '<h3 class="other-results">Altre attività</h3>' : '')
-    + (activities.length ? '<div class="result-grid">' + activities.join('') + '</div>'
+    + (activities.length ? '<div class="activity-list">' + activities.join('') + '</div>'
       : recommended.length ? '' : '<p class="muted">Non ci sono attività praticabili con questa disponibilità.</p>') + '</section>'
     + '<section><h2>Associazioni da conoscere</h2>'
     + (associations.length ? '<div class="result-grid">' + associations.join('') + '</div>'
@@ -137,7 +137,7 @@ function publicDemo() {
       '<p class="sample-story">' + esc(PROFILES[id].story) + '</p>'
       + '<button class="secondary" id="change-profile" type="button">← Cambia profilo</button>')
       + '<div class="results"><section><h2>Attività di esempio</h2>'
-      + (activities.length ? '<div class="result-grid">' + activities.map(item => '<article class="card">'
+      + (activities.length ? '<div class="activity-list">' + activities.map(item => '<article class="card">'
         + (item.simulated ? '<span class="badge demo">Esempio simulato</span>' : '')
         + '<h3>' + esc(item.title) + '</h3><p class="muted">' + esc(item.detail) + '</p><p>'
         + esc(item.description) + '</p>'
@@ -167,8 +167,7 @@ async function orientation() {
   let profile;
   let analysis;
   let assisted = true;
-  let aiNotice = '';
-  let top = [];
+  let analysisError = '';
 
   function picker(initial = false) {
     root.innerHTML = frame(1, 5, 'Prova l’orientamento', 'Compila un profilo o parti da un esempio modificabile.',
@@ -178,7 +177,7 @@ async function orientation() {
       profile = structuredClone(PROFILES[button.dataset.preset] || EMPTY_PROFILE);
       analysis = null;
       assisted = true;
-      aiNotice = '';
+      analysisError = '';
       availabilitySlide();
     });
     if (!initial) focusHeading();
@@ -271,6 +270,7 @@ async function orientation() {
     const form = slide(3, 'Racconta qualcosa di te',
       'Quali cause ti interessano? Cosa sai fare o cosa vorresti provare come volontario?',
       field('Il tuo racconto', '<textarea name="story" maxlength="1600" rows="5">' + esc(profile.story) + '</textarea>')
+      + '<p class="hint">Con l’AI puoi ricevere fino a cinque consigli motivati tra le attività compatibili.</p>'
       + '<p class="hint">Per la prova usa dati inventati o privi di informazioni identificative.</p>',
       () => { saveStory(form); availabilitySlide(); }, 'Continua con l’AI', async () => {
         saveStory(form);
@@ -279,7 +279,7 @@ async function orientation() {
           return;
         }
         assisted = true;
-        aiNotice = '';
+        analysisError = '';
         if (analysis?.story !== profile.story) {
           wait(form, 'L’AI sta individuando interessi e competenze…');
           try {
@@ -288,7 +288,7 @@ async function orientation() {
             analysis = { story: profile.story, weights };
           } catch (error) {
             assisted = false;
-            aiNotice = error.message;
+            analysisError = 'L’analisi AI del racconto non è riuscita. ' + error.message;
           }
         }
         tagsSlide();
@@ -296,7 +296,7 @@ async function orientation() {
     form.querySelector('[data-manual]').addEventListener('click', () => {
       saveStory(form);
       assisted = false;
-      aiNotice = '';
+      analysisError = '';
       tagsSlide();
     });
   }
@@ -317,7 +317,7 @@ async function orientation() {
   function tagsSlide() {
     const form = slide(4, 'Interessi e competenze',
       assisted ? 'Controlla le selezioni e aggiungi o togli ciò che preferisci.' : 'Scegli le cause e le attività che ti interessano.',
-      (aiNotice ? '<p class="notice">' + esc(aiNotice) + '</p>' : '')
+      (analysisError ? '<p class="notice">' + esc(analysisError) + '</p>' : '')
       + '<fieldset><legend>Quali cause ti interessano?</legend>' + chips('causes', CAUSES, profile.causes) + '</fieldset>'
       + '<fieldset><legend>Cosa sai o vuoi fare?</legend>' + chips('skills', SKILLS, profile.skills) + '</fieldset>',
       () => { saveTags(form); storySlide(); }, 'Mostra i risultati', async () => {
@@ -329,16 +329,23 @@ async function orientation() {
         };
         delete entered.story;
         const result = match(catalog, entered);
-        top = [];
+        let top = [];
+        let notice = analysisError;
         if (assisted && result.activities.length) {
           wait(form, 'L’AI sta scegliendo le attività da consigliarti…');
           try {
-            ({ top } = await api('/csv/api/consiglia', { story: profile.story, profile: entered }));
+            const response = await api('/csv/api/consiglia', { story: profile.story, profile: entered });
+            top = response.top.filter(item => result.activities.some(activity => activity.id === item.id));
+            if (!top.length) notice = 'Nessun consiglio AI disponibile per queste attività. Vedi l’ordine calcolato dal questionario.';
           } catch (error) {
-            aiNotice = error.message;
+            notice = 'I consigli motivati dell’AI non sono disponibili. ' + error.message;
           }
+        } else if (assisted) {
+          notice = 'L’AI non ha attività compatibili da consigliare con questa disponibilità.';
+        } else if (!notice) {
+          notice = 'Risultati calcolati dalle risposte selezionate. Per ricevere consigli motivati, scegli «Continua con l’AI» nella schermata del racconto.';
         }
-        resultsSlide(result);
+        resultsSlide(result, top, notice);
       });
   }
 
@@ -346,14 +353,13 @@ async function orientation() {
     const values = new FormData(form);
     profile.causes = pickTags(values.getAll('causes'), CAUSES);
     profile.skills = pickTags(values.getAll('skills'), SKILLS);
-    aiNotice = '';
   }
 
-  function resultsSlide(result) {
+  function resultsSlide(result, top, notice) {
     root.innerHTML = frame(5, 5, 'Le tue opportunità',
       top.length ? 'Le attività consigliate sono in cima. Più sotto trovi le altre opportunità e le associazioni affini.'
         : 'Esplora le attività praticabili e le associazioni affini al tuo profilo.',
-      (aiNotice ? '<p class="notice">' + esc(aiNotice) + '</p>' : '')
+      (notice ? '<p class="notice">' + esc(notice) + '</p>' : '')
       + '<div class="wizard-nav"><button type="button" class="secondary" id="edit-tags">← Modifica le risposte</button>'
       + '<button type="button" class="link" id="restart">Prova un altro profilo</button></div>')
       + '<div class="results">' + renderResults(result, catalog, top) + '</div>';

@@ -50,6 +50,7 @@ input[type=checkbox]{width:1.05rem;height:1.05rem;min-height:auto;accent-color:v
 .preset{font-weight:650;text-align:left;justify-content:flex-start}
 .results{margin-top:2.6rem;display:grid;gap:1.25rem}
 .result-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.8rem;margin-top:.65rem}
+.activity-list{display:grid;grid-template-columns:minmax(0,1fr);gap:.8rem;margin-top:.65rem}
 .card{display:grid;gap:.48rem;min-width:0}
 .card ul{margin:.15rem 0;padding-left:1.15rem}
 .badge{justify-self:start;background:var(--mint);color:var(--green-dark);padding:.17rem .55rem;border-radius:12px;font-size:.77rem;font-weight:750}
