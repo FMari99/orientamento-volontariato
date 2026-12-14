@@ -4,7 +4,7 @@ Prototipo per esplorare attività e associazioni a partire da disponibilità, in
 
 ## Demo online
 
-[Apri il portale pubblico](https://orientamento-volontariato.orientamento-volontariato.workers.dev/). Il percorso guidato e i suggerimenti AI sui profili di prova sono disponibili. Per il testo libero usa la [prova CSV](https://orientamento-volontariato.orientamento-volontariato.workers.dev/csv/prova) con la password dedicata della demo.
+[Apri la demo pubblica](https://orientamento-volontariato.orientamento-volontariato.workers.dev/) per scegliere un profilo e leggere il suo esempio di risultato. La [prova CSV](https://orientamento-volontariato.orientamento-volontariato.workers.dev/csv/prova) richiede la password dedicata e permette di compilare o modificare davvero il questionario.
 
 ## Avvio locale
 
@@ -18,12 +18,12 @@ Aprire [orientamento](http://127.0.0.1:4173), [gestionale](http://127.0.0.1:4173
 
 ## Prova il flusso
 
-1. Caricare «Un sabato per l’ambiente» e mostrare i risultati. L'esempio demo è disponibile dalle 10 alle 12.
-2. Cambiare il limite a un'ora. L'esempio scompare e le associazioni affini rimangono consultabili.
-3. In «Area CSV», aprire «Prova l’orientamento». Partire da zero o caricare un profilo e modificarne anche il racconto. Usare dati fittizi o privi di elementi identificativi. Le risposte non vengono salvate.
-4. Tornare al gestionale, aggiornare un'associazione, un'attività o un referente. Aprire il portale e controllare la modifica. Il pulsante «Chiedi informazioni» apre il canale pubblico disponibile.
+1. In pubblico, scegli un profilo e consulta l’esempio fisso di attività e associazioni. La demo non interroga il catalogo o OpenRouter.
+2. In «Area CSV», apri «Prova l’orientamento». Parti da zero o carica un profilo. Imposta fasce, ore e patente, poi seleziona a mano interessi e competenze oppure scrivi un racconto e continua con l’AI.
+3. Nel percorso AI, rivedi le etichette suggerite. Il sistema applica i vincoli di disponibilità e ordina i risultati. OpenRouter può selezionare fino a cinque attività con motivazione. Le altre attività e le associazioni mantengono l’ordine calcolato.
+4. Per aggiornare il catalogo effettivo, modifica un’associazione, un’attività o un referente nel gestionale e riapri la prova CSV. Il pulsante «Chiedi informazioni» apre il canale pubblico disponibile.
 
-Il questionario funziona senza configurare OpenRouter. Per provare l'interpretazione, impostare `OPENROUTER_API_KEY` e `OPENROUTER_MODEL` nell'ambiente locale. Usare il router `openrouter/free` o un modello con suffisso `:free` compatibile con le impostazioni di conservazione dei dati e risposta JSON. Nel portale pubblico il modello riceve solo il testo dei profili di prova. Il testo modificabile è disponibile nella prova CSV.
+Il percorso manuale funziona senza OpenRouter. Per provare quello assistito, imposta `OPENROUTER_API_KEY` e `OPENROUTER_MODEL` nell’ambiente. Usa `openrouter/free` o un modello con suffisso `:free` compatibile con le impostazioni di conservazione dei dati e risposta JSON. Usa dati fittizi o privi di elementi identificativi. Le risposte non vengono salvate dall’app.
 
 ## Verifiche
 

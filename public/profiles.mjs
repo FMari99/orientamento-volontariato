@@ -11,7 +11,7 @@ export const SKILLS = [
 ];
 
 export const EMPTY_PROFILE = {
-  availability: 'fixed', slots: [], hours: 2, period: 'week', licence: 'unknown',
+  availability: 'fixed', slots: [], hours: 2, period: 'week', licence: 'no',
   causes: [], skills: [], story: '',
 };
 

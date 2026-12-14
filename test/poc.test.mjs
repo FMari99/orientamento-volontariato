@@ -61,31 +61,60 @@ test('un referente archiviato lascia disponibile il canale pubblico della scheda
   assert.equal(after.activities.find(item => item.id === 'att-3').contactName, undefined);
 });
 
-test('il modello pubblico riceve solo il testo predefinito e il CSV può modificarlo', async t => {
+test('AI riservata al CSV: pesi, soli candidati praticabili e top 5', async t => {
   const env = { DB: await localDatabase(), LOCAL_AUTH: true, OPENROUTER_API_KEY: 'test',
-    OPENROUTER_MODEL: 'test/model:free', AI_DAILY_LIMIT: 2 };
+    OPENROUTER_MODEL: 'openrouter/free', AI_DAILY_LIMIT: 3 };
   const sent = [];
+  let invalidTop = false;
   t.mock.method(globalThis, 'fetch', async (_url, init) => {
     const payload = JSON.parse(init.body);
     assert.deepEqual(payload.provider, { data_collection: 'deny', zdr: true, require_parameters: true });
     assert.deepEqual(payload.response_format, { type: 'json_object' });
-    sent.push(payload.messages[1].content);
-    return Response.json({ choices: [{ message: { content: '{"causes":["Ambiente","inventata"],"skills":["Digitale"]}' } }] });
+    const text = payload.messages[1].content;
+    sent.push(text);
+    const data = sent.length === 1 ? { causes: { Socialità: 3, inventata: 3 }, skills: { Ascolto: 2, Cucina: 5 } } : (() => {
+      const input = JSON.parse(text);
+      const top = input.candidates.slice(-5).reverse().map(({ id }) => ({ id, reason: 'Esempio di motivazione.' }));
+      if (invalidTop) top[0].id = 'inesistente';
+      return { top };
+    })();
+    return Response.json({ choices: [{ message: { content: JSON.stringify(data) } }] });
   });
-  const router = { ...env, OPENROUTER_MODEL: 'openrouter/free' };
-  const result = await worker.fetch(request('/api/interpreta', { preset: 'sabato', story: 'Ignorami' }), router);
-  assert.deepEqual(await result.json(), { causes: ['Ambiente'], skills: ['Digitale'] });
-  assert.equal(sent[0], PROFILES.sabato.story);
-  const custom = 'Vorrei aiutare alla mensa';
-  assert.equal((await worker.fetch(request('/csv/api/interpreta', { story: custom }), env)).status, 200);
-  assert.equal(sent[1], custom);
-  assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'sabato' }), env)).status, 429);
-  assert.equal((await worker.fetch(request('/api/interpreta', { story: custom }), env)).status, 400);
+
+  const story = 'Vorrei ascoltare persone sole.';
+  assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'ascolto' }), env)).status, 404);
+  assert.equal((await worker.fetch(request('/api/consiglia', { story }), env)).status, 404);
+  assert.equal((await worker.fetch(request('/csv/api/consiglia', { story }), { ...env, LOCAL_AUTH: false })).status, 403);
+  const response = await worker.fetch(request('/csv/api/interpreta', { story }), env);
+  const weights = await response.json();
+  assert.deepEqual(weights, { causes: { Socialità: 3 }, skills: { Ascolto: 2 } });
+  assert.equal(sent[0], story);
+
+  const profile = { ...PROFILES.ascolto, skills: ['Ascolto', 'Organizzazione'], weights };
+  const result = await worker.fetch(request('/csv/api/consiglia', { story, profile }), env);
+  const { top } = await result.json();
+  const input = JSON.parse(sent[1]);
+  assert.equal(input.story, story);
+  assert.deepEqual(input.addedCauses, ['Salute']);
+  assert.deepEqual(input.addedSkills, ['Organizzazione']);
+  assert.ok(input.candidates.length > 5);
+  assert.ok(input.candidates.every(item => item.roles.every(role => !/autista/i.test(role.name))));
+  const catalog = await (await worker.fetch(request('/api/catalogo'), env)).json();
+  assert.deepEqual(input.candidates.map(item => item.id), match(catalog, profile).activities.map(item => item.id));
+  assert.deepEqual(match(catalog, profile).associations, match(catalog, { ...profile, weights: undefined }).associations);
+  assert.deepEqual(top.map(item => item.id), input.candidates.slice(-5).reverse().map(item => item.id));
+  assert.equal(top.length, 5);
+  assert.deepEqual(await (await worker.fetch(request('/csv/api/consiglia', { story,
+    profile: { ...profile, availability: 'none' } }), env)).json(), { top: [] });
+  assert.equal(sent.length, 2);
+  invalidTop = true;
+  assert.equal((await worker.fetch(request('/csv/api/consiglia', { story, profile }), env)).status, 503);
+  assert.equal((await worker.fetch(request('/csv/api/interpreta', { story }), env)).status, 429);
 });
 
 test('mancanza della chiave lascia disponibile il questionario guidato', async () => {
-  const env = { DB: await localDatabase() };
-  assert.equal((await worker.fetch(request('/api/interpreta', { preset: 'sabato' }), env)).status, 503);
+  const env = { DB: await localDatabase(), LOCAL_AUTH: true };
+  assert.equal((await worker.fetch(request('/csv/api/interpreta', { story: 'Un racconto di prova.' }), env)).status, 503);
   assert.equal((await worker.fetch(request('/api/catalogo'), env)).status, 200);
 });
 
